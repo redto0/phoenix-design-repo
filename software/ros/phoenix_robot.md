@@ -31,7 +31,8 @@ stateDiagram-v2
     %% Hardware interfaces
     Can --> phnx_io_ros:::common: Encoder, Estop state
     phnx_io_ros:::common --> Can: Actuation commands
-    
+    VectorNav:::common --> Creates:
+
     %% command controllers
     drive_mode_switch:::common --> phnx_io_ros:::common: /robot/ack_vel
     
@@ -41,8 +42,8 @@ stateDiagram-v2
     robot_state_controller:::common --> drive_mode_switch:::common: /robot/state
 
     %% Localisation
-    phnx_io_ros:::common --> kalman:::common: /odom_can
-    oak_d_m:::common --> kalman:::common: /camera/mid/imu
+    phnx_io_ros:::common --> EKFodom:::common: /odom_can
+    oak_d_m:::common --> EKFodom:::common: /camera/mid/imu
     
 
     %% new stuff
@@ -52,13 +53,33 @@ stateDiagram-v2
     obj_detector_cv:::cv --> obj_planner:::cv: /road/Contours
     
 
-    obj_planner:::common --> hybrid_pp:::common: /path
+
+    precep_planner:::common --> hybrid_pp:::common: /path
     hybrid_pp:::common --> drive_mode_switch: /nav_ack_vel
 
     isc_sick:::common --> hybrid_pp:::common: /scan
 
-    kalman:::common --> phnx_io_ros: /odom
+    EKFodom:::common --> phnx_io_ros: /odom
     kalman:::common --> hybrid_pp: /odom
+
+    %% Sensors & Hardware Inputs
+    VectorNav:::common --> Navsat:::common: /Phoenix/navsat
+    IMU:::common --> EKFmap:::common: IMU Data
+    IMU:::common --> EKFodom:::common: IMU Data
+
+    %% Localization Pipeline (Dual EKF)
+    Navsat:::common --> EKFmap:::common: /gps/odom
+    EKFmap:::common --> Navsat:::common: /odom/global
+    
+    EKFmap:::common --> YetAnotherGPSpublisher:::common: /odom/global
+    EKFmap:::common --> EKFodom:::common: Global Pose
+
+    %% Navigation & Control Output
+    Navsat:::common --> YetAnotherGPSpublisher:::common: GPS Fix
+    YetAnotherGPSpublisher:::common --> Hypp:::common: /path
+    EKFodom:::common --> Hypp:::common: /odom_local
+
+    Hypp:::common --> IOrob:::common: /ack_vel
 ```
 
 ```
@@ -69,20 +90,20 @@ stateDiagram-v2
     classDef util color:white,fill:purple
 
     %% Sensors & Hardware Inputs
-    VectorNav:::common --> Navsat:::common: Raw GPS Data
-    IMU:::common --> EKF:::common: IMU Data
+    VectorNav:::common --> Navsat:::common: /Phoenix/navsat
+    IMU:::common --> EKFmap:::common: IMU Data
     IMU:::common --> EKFodom:::common: IMU Data
 
     %% Localization Pipeline (Dual EKF)
-    Navsat:::common --> EKF:::common: /gps/odom
-    EKF:::common --> Navsat:::common: /odom/global
+    Navsat:::common --> EKFmap:::common: /gps/odom
+    EKFmap:::common --> Navsat:::common: /odom/global
     
-    EKF:::common --> YetGPS:::common: /odom/global
-    EKF:::common --> EKFodom:::common: Global Pose
+    EKFmap:::common --> YetAnotherGPSpublisher:::common: /odom/global
+    EKFmap:::common --> EKFodom:::common: Global Pose
 
     %% Navigation & Control Output
-    Navsat:::common --> YetGPS:::common: GPS Fix
-    YetGPS:::common --> Hypp:::common: /path
+    Navsat:::common --> YetAnotherGPSpublisher:::common: GPS Fix
+    YetAnotherGPSpublisher:::common --> Hypp:::common: /path
     EKFodom:::common --> Hypp:::common: /odom_local
 
     Hypp:::common --> IOrob:::common: /ack_vel
