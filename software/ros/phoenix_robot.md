@@ -60,3 +60,30 @@ stateDiagram-v2
     kalman:::common --> phnx_io_ros: /odom
     kalman:::common --> hybrid_pp: /odom
 ```
+
+```
+stateDiagram-v2
+    classDef common color:white,fill:red
+    classDef data color:white,fill:blue
+    classDef prod color:white,fill:black
+    classDef util color:white,fill:purple
+
+    %% Sensors & Hardware Inputs
+    VectorNav:::common --> Navsat:::common: Raw GPS Data
+    IMU:::common --> EKF:::common: IMU Data
+    IMU:::common --> EKFodom:::common: IMU Data
+
+    %% Localization Pipeline (Dual EKF)
+    Navsat:::common --> EKF:::common: /gps/odom
+    EKF:::common --> Navsat:::common: /odom/global
+    
+    EKF:::common --> YetGPS:::common: /odom/global
+    EKF:::common --> EKFodom:::common: Global Pose
+
+    %% Navigation & Control Output
+    Navsat:::common --> YetGPS:::common: GPS Fix
+    YetGPS:::common --> Hypp:::common: /path
+    EKFodom:::common --> Hypp:::common: /odom_local
+
+    Hypp:::common --> IOrob:::common: /ack_vel
+```
